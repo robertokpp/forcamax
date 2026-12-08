@@ -30,9 +30,8 @@ Cada usuário acessa somente as próprias fichas e sessões. O início da sessã
 
 ### Requisitos
 
-- Docker Desktop com Docker Compose;
-- Node.js 22 ou superior;
-- npm.
+- Docker Desktop com Docker Compose.
+- Node.js 22 ou superior e npm somente para executar partes do projeto fora do Docker.
 
 ### 1. Configurar o ambiente
 
@@ -44,13 +43,13 @@ Copy-Item .env.example .env
 
 O arquivo é usado pelo Docker Compose. Troque `SECRET` e as credenciais padrão antes de usar o projeto fora do ambiente local.
 
-### 2. Iniciar a API e o PostgreSQL
+### 2. Iniciar frontend, API e PostgreSQL
 
 ```bash
 docker compose up --build -d
 ```
 
-O Compose aguarda o banco, aplica as migrations e inicia a API. Para conferir os serviços:
+O Compose aguarda o banco, aplica as migrations, inicia a API e serve o frontend com Nginx. Para conferir os serviços:
 
 ```bash
 docker compose ps
@@ -63,17 +62,11 @@ A API estará em `http://localhost:3333`. `GET /health` deve responder:
 {"status":"ok"}
 ```
 
-### 3. Iniciar o frontend
+### 3. Acessar o aplicativo
 
-Em outro terminal:
+Abra `http://localhost:5173`. O Nginx encaminha `/api` para a API na rede interna do Docker e permite recarregar rotas como `/Treinos`.
 
-```bash
-cd frontend
-npm ci
-npm run dev
-```
-
-Abra `http://localhost:5173`.
+Para popular um banco local novo com o catálogo de exercícios e a conta de demonstração do seed existente, execute `docker compose run --rm migrate npx prisma db seed`. A conta de demonstração é `roberto@teste.com`, senha `12345678`. Use esse seed somente em um banco local de demonstração novo; ele cria essa conta e não foi preparado para ser executado repetidamente.
 
 ### 4. Encerrar
 
@@ -86,6 +79,18 @@ Isso preserva o banco. Para remover também os volumes locais:
 ```bash
 docker compose down --volumes
 ```
+
+## Frontend fora do Docker
+
+Inicie a API e o banco com `docker compose up --build -d backend`. Em outro terminal:
+
+```bash
+cd frontend
+npm ci
+npm run dev
+```
+
+O frontend local usa `http://localhost:3333` por padrão. Para alterar a API, configure `VITE_API_URL` no ambiente do frontend.
 
 ## Backend fora do Docker
 
@@ -111,6 +116,7 @@ O `DATABASE_URL` do exemplo do backend aponta para o PostgreSQL do Compose em `l
 | `.env` | `POSTGRES_PASSWORD` | Senha do PostgreSQL |
 | `.env` | `POSTGRES_PORT` | Porta local do banco |
 | `.env` | `API_PORT` | Porta local da API |
+| `.env` | `FRONTEND_PORT` | Porta local do frontend Docker, padrão 5173 |
 | `.env` | `APP_ORIGIN` | Origens CORS, separadas por vírgula |
 | `.env` | `SECRET` | Segredo usado nos tokens JWT |
 | `frontend/.env` | `VITE_API_URL` | URL base da API |
