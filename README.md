@@ -2,6 +2,8 @@
 
 Aplicação web para acompanhamento de treinos, agenda, progresso e conquistas. O projeto é um monorepo com frontend React e API Node.js.
 
+O aplicativo Android/iOS fica em [`mobile/`](./mobile/README.md), feito com React Native e Expo. Ele compartilha a API com o site; o frontend web continua na estrutura existente.
+
 ## Estado atual
 
 - cadastro de usuário e login com JWT;
@@ -116,6 +118,7 @@ O `DATABASE_URL` do exemplo do backend aponta para o PostgreSQL do Compose em `l
 | `.env` | `POSTGRES_PASSWORD` | Senha do PostgreSQL |
 | `.env` | `POSTGRES_PORT` | Porta local do banco |
 | `.env` | `API_PORT` | Porta local da API |
+| `.env` | `API_BIND_ADDRESS` | Interface da API; padrão 127.0.0.1, usar 0.0.0.0 para testes em celular na rede local |
 | `.env` | `FRONTEND_PORT` | Porta local do frontend Docker, padrão 5173 |
 | `.env` | `APP_ORIGIN` | Origens CORS, separadas por vírgula |
 | `.env` | `SECRET` | Segredo usado nos tokens JWT |
