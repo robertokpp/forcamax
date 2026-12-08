@@ -11,8 +11,16 @@ class ExercisesController {
 
     const { trainingId } = paramsSchema.parse(request.params);
 
+    const userId = request.user?.id;
+    if (!userId) throw new AppError("Usuário não autenticado.", 401);
+    const training = await prisma.training.findFirst({
+      where: { id: trainingId, userId },
+    });
+    if (!training) throw new AppError("Treino não encontrado.", 404);
+
     const exercisesTraining = await prisma.trainingExercise.findMany({
       where: { trainingId },
+      orderBy: [{ position: "asc" }, { createdAt: "asc" }, { id: "asc" }],
       include: { exercise: true },
     });
 

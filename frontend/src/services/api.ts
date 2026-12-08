@@ -7,3 +7,13 @@ export const baseURL = (
 export const api = axios.create({
   baseURL,
 });
+
+export function apiError(error: unknown, fallback: string) {
+  if (
+    axios.isAxiosError(error) &&
+    typeof error.response?.data?.message === "string"
+  ) {
+    return error.response.data.message as string;
+  }
+  return fallback;
+}

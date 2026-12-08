@@ -7,12 +7,17 @@ Aplicação web para acompanhamento de treinos, agenda, progresso e conquistas. 
 - cadastro de usuário e login com JWT;
 - validação da sessão ao recarregar a aplicação;
 - rotas autenticadas no frontend;
-- telas de dashboard, treinos, agenda, progresso, conquistas e perfil;
+- criação e listagem de fichas de treino com exercícios ordenados e prescrição;
+- início e retomada de sessão com cópia das séries, carga, repetições e descanso;
+- registro de repetições e carga realizadas, séries puladas e cronômetro de descanso;
+- finalização e cancelamento de sessões, com histórico das últimas 50 sessões;
 - usuários persistidos no PostgreSQL;
 - limitação de tentativas nas rotas de cadastro e login;
 - health check da API.
 
-As telas da área autenticada ainda estão em desenvolvimento. No backend, somente cadastro, login e validação de sessão estão implementados até o momento.
+Dashboard, agenda, progresso, conquistas e perfil ainda exibem "Em breve...". A área de treinos está integrada à API. O visual de referência é o [Academy app no Figma Make](https://www.figma.com/make/Bt412KgsEysoraaWg1CtsC/Academy-app).
+
+Cada usuário acessa somente as próprias fichas e sessões. O início da sessão e suas alterações são transacionais; um bloqueio da linha do usuário impede duas sessões ativas iniciadas simultaneamente pelos endpoints. As séries e a prescrição são copiadas no início, preservando os resultados mesmo se a ficha for alterada depois.
 
 ## Tecnologias
 
@@ -120,6 +125,16 @@ Sem `VITE_API_URL`, o frontend usa `http://localhost:3333`.
 | `POST` | `/user` | Não | Cria um usuário |
 | `POST` | `/session` | Não | Autentica e devolve usuário e token |
 | `GET` | `/session/validate` | Bearer token | Valida a sessão atual |
+| `GET` | `/training` | Bearer token | Lista fichas do usuário |
+| `POST` | `/training` | Bearer token | Cria ficha com exercícios e prescrição |
+| `GET` | `/exercises` | Bearer token | Lista o catálogo de exercícios |
+| `GET` | `/exercises/:trainingId` | Bearer token | Lista exercícios de uma ficha do usuário |
+| `GET` / `POST` | `/targetmuscles` | Bearer token | Lista ou cria grupos musculares |
+| `POST` | `/trainingSessionRouter` | Bearer token | Inicia uma sessão da própria ficha |
+| `GET` | `/trainingSessionRouter` | Bearer token | Retorna sessão ativa ou `null` |
+| `GET` | `/trainingSessionRouter/history` | Bearer token | Últimas 50 sessões encerradas do usuário |
+| `PATCH` | `/trainingSessionRouter/:sessionId/sets/:setId` | Bearer token | Registra série concluída ou pulada |
+| `PATCH` | `/trainingSessionRouter/:sessionId/finish` | Bearer token | Finaliza ou cancela a sessão |
 
 Cadastro:
 
@@ -137,7 +152,28 @@ Login:
 
 Frontend: `npm run dev`, `npm run build` e `npm run preview`.
 
-Backend: `npm run dev`, `npm run build` e `npm start`.
+Backend: `npm run dev`, `npm run build`, `npm start` e `npm test`.
+
+## Atualizar uma instalação existente
+
+Execute `npm ci` nas pastas `backend` e `frontend`. Na pasta `backend`, execute `npx prisma generate` e `npx prisma migrate deploy` antes de iniciar a nova versão. A nova migration adiciona a posição dos exercícios; fichas existentes recebem uma ordem estável por data de criação e ID. Não é possível recuperar a ordem originalmente selecionada em fichas antigas, pois ela não era armazenada.
+
+Os arquivos de configuração de dependências mantêm as versões principais. O override de `effect` em `backend/package.json` atualiza a dependência transitiva de `@prisma/config` dentro da versão 3 para corrigir o alerta de ReDoS, sem rebaixar o Prisma.
+
+## Testes de integração
+
+Os testes usam HTTP e PostgreSQL reais e criam dados próprios, removidos ao terminar. Use um banco separado cujo nome termine em `_test`. Na pasta `backend`, em PowerShell:
+
+```powershell
+$env:TEST_DATABASE_URL = "postgresql://usuario:senha@localhost:5432/forcamax_test"
+$env:DATABASE_URL = $env:TEST_DATABASE_URL
+$env:SECRET = "segredo-exclusivo-do-ambiente-de-testes"
+npx prisma generate
+npx prisma migrate deploy
+npm test
+```
+
+A suíte verifica autenticação, isolamento entre usuários, ordem e cópia da prescrição, início simultâneo, registro de resultados, finalização, cancelamento e histórico. O cronômetro de treino usa a hora de início da sessão, incluindo o tempo fora da página; o descanso é retomado após recarregar a mesma aba.
 
 ## Estrutura
 

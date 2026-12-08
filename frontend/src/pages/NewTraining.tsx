@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import {
   IconHeart,
   IconDumbbell,
@@ -9,7 +9,7 @@ import {
   IconTrash,
 } from "../components/Icons";
 import { Input, Textarea, InputDifficulty } from "../components/Input";
-import { api } from "../services/api";
+import { api, apiError } from "../services/api";
 import { Dropdown } from "../components/Dropdown";
 import { Button } from "../components/Button";
 import { Tags } from "../components/Tags";
@@ -41,7 +41,9 @@ type tags = "push" | "pull" | "legs" | "full" | "core" | "hit";
 
 export function NewTraining() {
   const [availableExercises, setAvailableExercises] = useState<Exercise[]>([]);
-  const [selectedExercises, setSelectedExercises] = useState<SelectedExercise[]>([]);
+  const [selectedExercises, setSelectedExercises] = useState<
+    SelectedExercise[]
+  >([]);
   const [exerciseSearch, setExerciseSearch] = useState("");
   const [targetMuscles, setTargetMuscles] = useState<TargetMuscles[]>([]);
   const [selectedTargetMuscles, setSelectedTargetMuscles] = useState<
@@ -55,6 +57,7 @@ export function NewTraining() {
   const [difficulty, setDifficulty] = useState<difficulty>("intermediary");
   const [description, setDescription] = useState("");
   const [isSaving, setIsSaving] = useState(false);
+  const savingRef = useRef(false);
   const [saveError, setSaveError] = useState<string | null>(null);
   const navigate = useNavigate();
 
@@ -93,7 +96,9 @@ export function NewTraining() {
 
   function updateSelectedExercise(
     exerciseId: string,
-    changes: Partial<Pick<SelectedExercise, "sets" | "repetitions" | "weight" | "interval">>,
+    changes: Partial<
+      Pick<SelectedExercise, "sets" | "repetitions" | "weight" | "interval">
+    >,
   ) {
     setSelectedExercises((exercises) =>
       exercises.map((exercise) =>
@@ -126,6 +131,8 @@ export function NewTraining() {
   });
 
   async function saveTraining() {
+    if (savingRef.current) return;
+    savingRef.current = true;
     setIsSaving(true);
     setSaveError(null);
 
@@ -136,19 +143,24 @@ export function NewTraining() {
         tag: tags,
         difficulty,
         targetMuscleIds: selectedTargetMuscles.map((muscle) => muscle.id),
-        exercises: selectedExercises.map(({ id, sets, repetitions, weight, interval }) => ({
-          id,
-          sets,
-          repetitions,
-          weight,
-          interval,
-        })),
+        exercises: selectedExercises.map(
+          ({ id, sets, repetitions, weight, interval }) => ({
+            id,
+            sets,
+            repetitions,
+            weight,
+            interval,
+          }),
+        ),
       });
 
       navigate("/Treinos");
-    } catch {
-      setSaveError("Não foi possível salvar o treino. Tente novamente.");
+    } catch (error) {
+      setSaveError(
+        apiError(error, "Não foi possível salvar o treino. Tente novamente."),
+      );
     } finally {
+      savingRef.current = false;
       setIsSaving(false);
     }
   }
@@ -183,8 +195,14 @@ export function NewTraining() {
   );
 
   useEffect(() => {
-    fetchExercises();
-    fetchTargetMuscles();
+    Promise.all([fetchExercises(), fetchTargetMuscles()]).catch((error) => {
+      setSaveError(
+        apiError(
+          error,
+          "Não foi possível carregar os exercícios e músculos. Recarregue a página para tentar novamente.",
+        ),
+      );
+    });
   }, []);
 
   return (
@@ -540,11 +558,11 @@ export function NewTraining() {
               </div>
               <div className="flex-1">
                 <div className="flex flex-col justify-center items-center border border-muted-foreground p-4">
-                  <p className="text-[20px] text-white font-bold">{totalSets}</p>
+                  <p className="text-[20px] text-white font-bold">
+                    {totalSets}
+                  </p>
                   <small className="text-muted-foreground">
-                    {totalSets === 1
-                      ? "Série"
-                      : "Séries"}
+                    {totalSets === 1 ? "Série" : "Séries"}
                   </small>
                 </div>
               </div>
@@ -581,7 +599,7 @@ export function NewTraining() {
           ) : (
             <Button
               disabled={
-                (currentPage === 1 && name.length < 3) ||
+                (currentPage === 1 && name.trim().length < 3) ||
                 (currentPage === 2 && selectedExercises.length === 0)
               }
               onClick={() =>

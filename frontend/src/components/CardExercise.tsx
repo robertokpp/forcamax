@@ -1,10 +1,10 @@
 type Props = {
   index: number;
   name: string;
-  set: string;
-  repetitions: string;
-  weight: string;
-  interval: string;
+  set: number | null;
+  repetitions: string | null;
+  weight: string | null;
+  interval: string | null;
   muscleGroup: string;
 };
 
@@ -25,17 +25,17 @@ export function CardExercise({
         </span>
       </div>
 
-      <div className="flex justify-between items-center w-full text-white">
+      <div className="flex flex-wrap gap-3 justify-between items-center w-full text-white">
         <div className="flex flex-col">
           <span>{name}</span>
           <small className="text-muted-foreground">{`${muscleGroup}`}</small>
         </div>
         <div className="flex gap-4 items-center">
           <div className="px-2 py-1 rounded-xl bg-[#1E1E22]">
-            <span className="text-muted-foreground">{`${set}X${repetitions}`}</span>
+            <span className="text-muted-foreground">{`${set ?? 1} × ${repetitions ?? "—"}`}</span>
           </div>
-          <span className="text-muted-foreground">{weight}</span>
-          <span className="text-muted-foreground/50">{`/${interval}`}</span>
+          <span className="text-muted-foreground">{weight ?? "—"}</span>
+          <span className="text-muted-foreground/50">{`/ ${interval ?? "—"}`}</span>
         </div>
       </div>
     </div>
