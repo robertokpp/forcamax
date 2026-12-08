@@ -8,14 +8,17 @@ class TrainingController {
     const id = request.user?.id;
 
     if (!id) {
-      throw new AppError("Usuário não autenticado.");
+      throw new AppError("Usuário não autenticado.", 401);
     }
 
     const trainingFull = await prisma.training.findMany({
       where: { userId: id },
       include: {
         TargetMuscles: true,
-        trainingExercises: { include: { exercise: true } },
+        trainingExercises: {
+          orderBy: [{ position: "asc" }, { createdAt: "asc" }, { id: "asc" }],
+          include: { exercise: true },
+        },
       },
     });
 
@@ -39,8 +42,6 @@ class TrainingController {
     return response.json(training);
   }
 
-
-
   async create(request: Request, response: Response) {
     const bodySchema = z.object({
       name: z.string().trim().min(3),
@@ -52,13 +53,14 @@ class TrainingController {
         .array(
           z.object({
             id: z.uuid(),
-            sets: z.number().int().positive().optional(),
+            sets: z.number().int().positive().max(100).optional(),
             repetitions: z.string().trim().max(50).optional(),
             weight: z.string().trim().max(50).optional(),
             interval: z.string().trim().max(50).optional(),
           }),
         )
-        .min(1),
+        .min(1)
+        .max(100),
     });
 
     const userId = request.user?.id;
@@ -105,7 +107,8 @@ class TrainingController {
           connect: targetMuscleIds.map((id) => ({ id })),
         },
         trainingExercises: {
-          create: exercises.map((exercise) => ({
+          create: exercises.map((exercise, index) => ({
+            position: index + 1,
             exerciseId: exercise.id,
             sets: exercise.sets,
             repetitions: exercise.repetitions || null,

@@ -82,7 +82,8 @@ model Training {
 }
 
 model TrainingExercise {
-  id String @id @default(uuid())
+  id       String @id @default(uuid())
+  position Int    @default(0)
 
   trainingId String
   training   Training @relation(fields: [trainingId], references: [id])

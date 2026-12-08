@@ -20,6 +20,7 @@ export const errorHandling: ErrorRequestHandler = (
     return;
   }
 
-  response.status(500).json({ message: error.message });
+  console.error(error);
+  response.status(500).json({ message: "Erro interno do servidor." });
   return;
 };

@@ -9,7 +9,7 @@ import jwt from "jsonwebtoken";
 class SessionsController {
   async create(request: Request, response: Response) {
     const bodySchema = z.object({
-      email: z.email(),
+      email: z.email().toLowerCase(),
       password: z.string(),
     });
 
