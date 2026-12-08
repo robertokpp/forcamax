@@ -33,6 +33,8 @@ export function Card({
             variant={tag}
             label={tag}
             checked={true}
+            readOnly
+            tabIndex={-1}
             className="py-0 border-0"
           ></Tags>
         </div>
@@ -42,6 +44,8 @@ export function Card({
             variant={difficulty}
             className="py-0 border-0"
             checked={true}
+            readOnly
+            tabIndex={-1}
           >
             {difficulty === "beginner" && "Iniciante"}
             {difficulty === "intermediary" && "Intermediário"}
